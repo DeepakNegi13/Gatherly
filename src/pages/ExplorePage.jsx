@@ -1,11 +1,13 @@
 import Skeleton from "#components/common/Skeleton"
 import EventFilterBar from "#components/events/EventFilterBar"
 import api from "#lib/axios"
-import { useSelector } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
 import EventCard from "../components/events/EventCard"
 import { Bookmark, MapPin, X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useInView } from "react-intersection-observer"
+import { useSearchParams } from "react-router-dom"
+import { formate } from "../store/slices/filterSlice"
 
 export default function ExplorePage() {
   // Events and pagination state are kept together so the screen can append or replace results.
@@ -13,17 +15,28 @@ export default function ExplorePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [pagination, setPagination] = useState({ page: 1, total: 0, hasMore: false })
-  const Filter = useSelector(state => state.filterSlice)
+  const filter = useSelector(state => state.filterSlice)
+  const [searchParams] = useSearchParams()
+  const dispatch = useDispatch()
+  const activeRequestId = useRef(0)
   async function fetchEvents(page = 1, append = false) {
+    const thisRequestId = ++activeRequestId.current
     // Show the initial skeleton for page one and a footer state for later pages.
     if (page === 1) {
       setIsLoading(true)
     } else {
       setIsLoadingMore(true)
     }
+    const params = new URLSearchParams()
+    params.set("page", page)
+    if (filter.formate) {
+      params.set("format", filter.formate)
+    }
     try {
-      const { data: events, pagination } = await api.get(`/api/events?page=${page}&&format=${Filter.formate}`)
-
+      const { data: events, pagination } = await api.get(`/api/events?${params.toString()}`)
+      if (thisRequestId !== activeRequestId.current) {
+        return
+      }
       if (append) {
         setEvents(prev => [...prev, ...events])
       } else {
@@ -39,12 +52,22 @@ export default function ExplorePage() {
     setIsLoadingMore(false)
   }
 
+  const { ref: observerRef, inView } = useInView({ threshold: 0.5 })
+
+  useEffect(() => {
+    const urlFormat = searchParams.get("format")
+
+    if (urlFormat) {
+      dispatch(formate(urlFormat))
+    } else {
+      dispatch(formate(""))
+    }
+  }, [searchParams, dispatch])
+
   useEffect(() => {
     // Fetch the first page once after the Explore route mounts.
     fetchEvents(1, false)
-  }, [Filter.formate])
-
-  const { ref: observerRef, inView } = useInView({ threshold: 0.5 })
+  }, [filter.formate])
 
   useEffect(() => {
     // Only request another page after the sentinel is visible and pagination confirms availability.

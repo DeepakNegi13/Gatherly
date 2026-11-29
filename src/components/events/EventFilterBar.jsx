@@ -1,29 +1,21 @@
-import { formate } from "../../store/slices/filterSlice"
 import { Bookmark, Calendar, ChevronDown, MapPin, MoveRight, RefreshCw, Search } from "lucide-react"
-import { useDispatch, useSelector } from "react-redux"
 import { useSearchParams } from "react-router-dom"
 
 export default function EventFilterBar() {
   const format = ["", "in-person", "online", "hybrid"]
   const Admission = ["all", "free", "paid"]
-  const dispatch = useDispatch()
-  const filters = useSelector(state => state.filterSlice)
-
   const [searchParams, setSearchParams] = useSearchParams()
 
   function handleFormatChange(format) {
-    dispatch(formate(format))
-    const params = new URLSearchParams()
-    if (format) {
-      params.set("format", format)
-    } else {
-      params.delete("format")
-
-    }
-    setSearchParams(params)
+    setSearchParams(currentParams => {
+      const params = new URLSearchParams(currentParams)
+      if (format) params.set("format", format)
+      else params.delete("format")
+      return params
+    })
   }
 
-  const activeFormat = searchParams.get("format") || filters.formate
+  const activeFormat = searchParams.get("format") ?? ""
 
 
   return (
