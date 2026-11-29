@@ -1,11 +1,30 @@
 import { formate } from "../../store/slices/filterSlice"
 import { Bookmark, Calendar, ChevronDown, MapPin, MoveRight, RefreshCw, Search } from "lucide-react"
-import { useDispatch } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
+import { useSearchParams } from "react-router-dom"
 
 export default function EventFilterBar() {
-  const format = ["all formats", "in-person", "online", "hybrid"]
+  const format = ["", "in-person", "online", "hybrid"]
   const Admission = ["all", "free", "paid"]
   const dispatch = useDispatch()
+  const filters = useSelector(state => state.filterSlice)
+
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  function handleFormatChange(format) {
+    dispatch(formate(format))
+    const params = new URLSearchParams()
+    if (format) {
+      params.set("format", format)
+    } else {
+      params.delete("format")
+
+    }
+    setSearchParams(params)
+  }
+
+  const activeFormat = searchParams.get("format") || filters.formate
+
 
   return (
     <div className="space-y-4">
@@ -142,10 +161,10 @@ export default function EventFilterBar() {
       <div className="flex items-center justify-between text-xs text-stone-500 flex-wrap gap-2 pt-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-semibold text-stone-700">Format:</span>
-          {format.map((elem, id) => {
+          {format.map((f, id) => {
             return (
-              <button key={id} type="button" className="px-2.5 py-1 rounded-lg border text-xs font-medium capitalize transition-all cursor-pointer bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50" onClick={dispatch(formate(elem))}>
-                {elem}
+              <button key={id} type="button" onClick={() => handleFormatChange(f)} className={`px-2.5 py-1 rounded-lg border text-xs font-medium capitalize transition-all cursor-pointer ${activeFormat === f ? "bg-stone-800 text-white border-stone-800" : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"}`}>
+                {f ? f : "All Formats"}
               </button>
             )
           })}
