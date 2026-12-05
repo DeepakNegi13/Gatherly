@@ -1,9 +1,8 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 export function useEventFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
-
   const isPaidParam = searchParams.get("isPaid");
   const filters = useMemo(() => {
     return {
@@ -15,8 +14,8 @@ export function useEventFilters() {
       city: searchParams.get("city") || "All",
       sort: searchParams.get("sort") || "startDate",
       order: searchParams.get("order") || "asc",
-      startDate : searchParams.get("startDate") || null,
-      endDate : searchParams.get("endDate") || null,
+      startDate: searchParams.get("startDate") || null,
+      endDate: searchParams.get("endDate") || null,
     };
   }, [searchParams]);
 
@@ -56,11 +55,11 @@ export function useEventFilters() {
     if (filters.order) {
       params.set("order", String(filters.order));
     }
-    if(filters.startDate){
-      params.set("startDate" , filters.startDate)
+    if (filters.startDate) {
+      params.set("startDate", filters.startDate);
     }
-    if(filters.endDate){
-      params.set("endDate" , filters.endDate)
+    if (filters.endDate) {
+      params.set("endDate", filters.endDate);
     }
     return params.toString();
   }
@@ -73,20 +72,22 @@ export function useEventFilters() {
       filters.isPaid !== "" ||
       filters.order !== "asc" ||
       filters.sort !== "startDate" ||
-      filters.format,
+      filters.format ||
+      filters.startDate ||
+      filters.endDate
     );
   }, [filters]);
 
-  function resetFilters(){
-    setSearchParams(new URLSearchParams())
-  }
-  
+  const resetFilters = useCallback(() => {
+    setSearchParams(new URLSearchParams());
+  }, [setSearchParams]);
+
   return {
     apiQueryString,
     updateParams,
     searchParams,
     filters,
     hasActiveFilters,
-    resetFilters
+    resetFilters,
   };
 }
